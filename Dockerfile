@@ -12,6 +12,8 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
+# Bind to all interfaces inside container; rely on Docker port mapping for external access
+# Ensure CLAWDBOT_API_TOKEN is set to enable API authentication
 ENV HOST=0.0.0.0
 ENV HOME=/root
 

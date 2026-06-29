@@ -387,16 +387,19 @@ export function FileEditor({
                           <ol className="list-decimal list-inside text-gray-300 mb-4 space-y-1">{children}</ol>
                         ),
                         li: ({ children }) => <li className="text-gray-300">{children}</li>,
-                        a: ({ children, href }) => (
-                          <a
-                            href={href}
-                            className="text-neon-cyan hover:text-neon-mint transition-colors underline"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {children}
-                          </a>
-                        ),
+                        a: ({ children, href }) => {
+                          const safeHref = href && /^https?:\/\//i.test(href) ? href : undefined
+                          return (
+                            <a
+                              href={safeHref}
+                              className="text-neon-cyan hover:text-neon-mint transition-colors underline"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {children}
+                            </a>
+                          )
+                        },
                         blockquote: ({ children }) => (
                           <blockquote className="border-l-4 border-crab-500 pl-4 italic text-shell-400 mb-4">
                             {children}

@@ -104,7 +104,7 @@ show_help() {
   echo ""
   echo "Options:"
   echo "  -p, --port <port>      Server port (default: 3000)"
-  echo "  -H, --host <host>      Bind address (default: 0.0.0.0)"
+  echo "  -H, --host <host>      Bind address (default: 127.0.0.1)"
   echo "  -g, --gateway <url>    Gateway WebSocket URL"
   echo "  -t, --token <token>    Gateway auth token"
   echo "  -d, --daemon           Run in background"
@@ -112,7 +112,7 @@ show_help() {
   echo "  -h, --help             Show help"
   echo ""
   echo "Examples:"
-  echo "  crabwalk                    # Start on 0.0.0.0:3000"
+  echo "  crabwalk                    # Start on 127.0.0.1:3000"
   echo "  crabwalk start --daemon     # Run in background"
   echo "  crabwalk start -p 8080      # Custom port"
   echo "  crabwalk stop               # Stop daemon"
@@ -123,7 +123,7 @@ show_help() {
 # Start command
 cmd_start() {
   local port="${PORT:-3000}"
-  local host="${HOST:-0.0.0.0}"
+  local host="${HOST:-127.0.0.1}"
   local daemon=false
   local token="${CLAWDBOT_API_TOKEN}"
   local gateway="${CLAWDBOT_URL}"
@@ -157,6 +157,13 @@ cmd_start() {
     echo -e "${RED}Error:${NC} Crabwalk not found at $CRABWALK_HOME"
     echo "Install with: https://raw.githubusercontent.com/luccast/crabwalk/master/public/skill.md"
     exit 1
+  fi
+
+  # Warn if binding to all interfaces without authentication
+  if [ "$host" = "0.0.0.0" ] && [ -z "$token" ]; then
+    echo -e "${YELLOW}Warning:${NC} Binding to 0.0.0.0 without CLAWDBOT_API_TOKEN exposes unauthenticated API on all network interfaces"
+    echo "   Set CLAWDBOT_API_TOKEN or use -H 127.0.0.1 to restrict access"
+    echo ""
   fi
 
   # Build env vars
@@ -214,7 +221,7 @@ cmd_status() {
 # Update command
 cmd_update() {
   local installed=$(get_version)
-  local latest=$(curl -s https://api.github.com/repos/luccast/crabwalk/releases/latest | grep '"tag_name"' | cut -d'"' -f4 | tr -d 'v')
+  local latest=$(curl -sf https://api.github.com/repos/luccast/crabwalk/releases/latest | grep '"tag_name"' | cut -d'"' -f4 | tr -d 'v')
 
   if [ -z "$installed" ]; then
     echo "🦀 Crabwalk not installed"
@@ -246,8 +253,34 @@ cmd_update() {
 
     echo "🦀 Downloading v${latest}..."
     local version="v${latest}"
+    local tmpdir="$(mktemp -d)"
+    local tarball="$tmpdir/crabwalk.tar.gz"
+
+    # Download tarball to temp file first (not piping curl directly to tar)
+    if ! curl -sfL "https://github.com/luccast/crabwalk/releases/download/${version}/crabwalk-${version}.tar.gz" -o "$tarball"; then
+      echo -e "${RED}Error:${NC} Download failed"
+      rm -rf "$tmpdir"
+      exit 1
+    fi
+
+    # Verify checksum if available
+    local checksum_url="https://github.com/luccast/crabwalk/releases/download/${version}/crabwalk-${version}.tar.gz.sha256"
+    local expected_sha=$(curl -sf "$checksum_url" | cut -d' ' -f1 2>/dev/null || true)
+    if [ -n "$expected_sha" ]; then
+      local actual_sha=$(sha256sum "$tarball" | cut -d' ' -f1)
+      if [ "$actual_sha" != "$expected_sha" ]; then
+        echo -e "${RED}Error:${NC} Checksum verification failed! File may be corrupted or tampered with."
+        rm -rf "$tmpdir"
+        exit 1
+      fi
+      echo "🦀 Checksum verified"
+    else
+      echo -e "${YELLOW}Warning:${NC} No checksum available for verification"
+    fi
+
     rm -rf "$CRABWALK_HOME/.output"
-    curl -sL "https://github.com/luccast/crabwalk/releases/download/${version}/crabwalk-${version}.tar.gz" | tar -xz -C "$CRABWALK_HOME"
+    tar -xzf "$tarball" -C "$CRABWALK_HOME"
+    rm -rf "$tmpdir"
 
     # Update CLI if needed
     if [ -f "$CRABWALK_HOME/bin/crabwalk" ]; then

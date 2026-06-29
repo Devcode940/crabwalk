@@ -34,7 +34,7 @@ class PersistenceService {
 
   private ensureDataDir() {
     if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true })
+      fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 })
     }
   }
 
@@ -55,7 +55,7 @@ class PersistenceService {
       enabled: this.enabled,
       startedAt: this.startedAt,
     }
-    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2))
+    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), { mode: 0o600 })
   }
 
   private loadData() {
@@ -119,17 +119,17 @@ class PersistenceService {
 
   private saveSessions() {
     const data = Array.from(this.sessions.values())
-    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(data, null, 2))
+    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(data, null, 2), { mode: 0o600 })
   }
 
   private saveActions() {
     const content = this.actions.map((a) => JSON.stringify(a)).join('\n')
-    fs.writeFileSync(ACTIONS_FILE, content)
+    fs.writeFileSync(ACTIONS_FILE, content, { mode: 0o600 })
   }
 
   private saveExecEvents() {
     const content = this.execEvents.map((e) => JSON.stringify(e)).join('\n')
-    fs.writeFileSync(EXEC_EVENTS_FILE, content)
+    fs.writeFileSync(EXEC_EVENTS_FILE, content, { mode: 0o600 })
   }
 
   private appendAction(action: MonitorAction) {

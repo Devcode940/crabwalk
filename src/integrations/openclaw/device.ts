@@ -46,7 +46,7 @@ function fingerprintFromPublicKey(publicKey: string): string {
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true })
+    fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 })
   }
 }
 
@@ -76,7 +76,7 @@ function loadStoredIdentity(): StoredDeviceIdentity | null {
 
 function saveStoredIdentity(identity: StoredDeviceIdentity) {
   ensureDataDir()
-  fs.writeFileSync(DEVICE_IDENTITY_FILE, JSON.stringify(identity, null, 2))
+  fs.writeFileSync(DEVICE_IDENTITY_FILE, JSON.stringify(identity, null, 2), { mode: 0o600 })
 }
 
 function generateStoredIdentity(): StoredDeviceIdentity {
